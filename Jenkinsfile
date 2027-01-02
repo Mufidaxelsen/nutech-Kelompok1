@@ -139,10 +139,20 @@ pipeline {
 
     post {
         success {
-            echo 'PIPELINE HIJAU! Semua stage berhasil.'
+            withCredentials([string(credentialsId: 'discord-webhook', variable: 'DISCORD_URL')]) {
+                sh '''
+                    STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -H "Content-Type: application/json" -X POST -d '{"content":"✅ **BUILD BERHASIL** | Job: '"$JOB_NAME"' | Build #'"$BUILD_NUMBER"' | Branch: '"${GIT_BRANCH:-unknown}"'"}' "$DISCORD_URL")
+                    echo "Discord HTTP Status: $STATUS"
+                '''
+            }
         }
         failure {
-            echo 'PIPELINE GAGAL! Cek stage yang merah.'
+            withCredentials([string(credentialsId: 'discord-webhook', variable: 'DISCORD_URL')]) {
+                sh '''
+                    STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -H "Content-Type: application/json" -X POST -d '{"content":"❌ **BUILD GAGAL** | Job: '"$JOB_NAME"' | Build #'"$BUILD_NUMBER"' | Branch: '"${GIT_BRANCH:-unknown}"'"}' "$DISCORD_URL")
+                    echo "Discord HTTP Status: $STATUS"
+                '''
+            }
         }
     }
 }
